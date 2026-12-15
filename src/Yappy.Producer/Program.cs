@@ -5,11 +5,22 @@ using System.Diagnostics;
 using Yappy.Contracts;
 
 var serviceBusNamespace = Environment.GetEnvironmentVariable("SERVICE_BUS_NAMESPACE") ?? "sb-yappypoc";
+var serviceBusConnectionString = Environment.GetEnvironmentVariable("SERVICE_BUS_CONNECTION_STRING");
 var queueName = Environment.GetEnvironmentVariable("QUEUE_NAME") ?? "yappy-tasks";
 
-// Use DefaultAzureCredential to authenticate (supports managed identity, service principal, local dev)
-var fullyQualifiedNamespace = $"{serviceBusNamespace}.servicebus.windows.net";
-var serviceBusClient = new ServiceBusClient(fullyQualifiedNamespace, new DefaultAzureCredential());
+// Create client using connection string if provided, otherwise use DefaultAzureCredential
+ServiceBusClient serviceBusClient;
+if (!string.IsNullOrEmpty(serviceBusConnectionString))
+{
+    Console.WriteLine($"Using connection string authentication");
+    serviceBusClient = new ServiceBusClient(serviceBusConnectionString);
+}
+else
+{
+    Console.WriteLine($"Using DefaultAzureCredential authentication");
+    var fullyQualifiedNamespace = $"{serviceBusNamespace}.servicebus.windows.net";
+    serviceBusClient = new ServiceBusClient(fullyQualifiedNamespace, new DefaultAzureCredential());
+}
 
 var rootCommand = new RootCommand("Yappy Producer - Service Bus Message Producer for Testing");
 
