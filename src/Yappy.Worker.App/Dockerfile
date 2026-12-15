@@ -2,20 +2,13 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-# Copy solution and projects
-COPY Yappy.Aca.Poc.sln ./
-COPY src/Yappy.Contracts/ ./src/Yappy.Contracts/
-COPY src/Yappy.Processing/ ./src/Yappy.Processing/
-COPY src/Yappy.Worker.App/ ./src/Yappy.Worker.App/
-COPY src/Yappy.Worker.Job/ ./src/Yappy.Worker.Job/
-COPY src/Yappy.Producer/ ./src/Yappy.Producer/
-COPY src/Yappy.Dashboard/ ./src/Yappy.Dashboard/
-COPY tests/ ./tests/
+# Copy everything
+COPY . .
 
-# Restore dependencies
-RUN dotnet restore Yappy.Aca.Poc.sln
+# Restore dependencies (focus on Worker.App and its dependencies)
+RUN dotnet restore src/Yappy.Worker.App/Yappy.Worker.App.csproj
 
-# Publish Worker.App (this will build as needed)
+# Publish Worker.App directly
 RUN dotnet publish src/Yappy.Worker.App/Yappy.Worker.App.csproj -c Release -o /app
 
 # Runtime stage
