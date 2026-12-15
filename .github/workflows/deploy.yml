@@ -60,7 +60,7 @@ jobs:
               --name ${{ env.CONTAINER_APP_NAME }} \
               --environment ${{ env.CONTAINER_APP_ENV }} \
               --image ${{ env.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:latest \
-              --ingress none \
+              --ingress internal \
               --cpu 0.5 \
               --memory 1Gi \
               --min-replicas 1 \
