@@ -4,11 +4,12 @@ using System.CommandLine;
 using System.Diagnostics;
 using Yappy.Contracts;
 
-var serviceBusNamespace = Environment.GetEnvironmentVariable("SERVICE_BUS_NAMESPACE") ?? "yappypoc";
+var serviceBusNamespace = Environment.GetEnvironmentVariable("SERVICE_BUS_NAMESPACE") ?? "sb-yappypoc";
 var queueName = Environment.GetEnvironmentVariable("QUEUE_NAME") ?? "yappy-tasks";
 
-var serviceBusConnectionString = Environment.GetEnvironmentVariable("SERVICE_BUS_CONNECTION_STRING") 
-    ?? $"Endpoint=sb://{serviceBusNamespace}.servicebus.windows.net/;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=placeholder";
+// Use DefaultAzureCredential to authenticate (supports managed identity, service principal, local dev)
+var fullyQualifiedNamespace = $"{serviceBusNamespace}.servicebus.windows.net";
+var serviceBusClient = new ServiceBusClient(fullyQualifiedNamespace, new DefaultAzureCredential());
 
 var rootCommand = new RootCommand("Yappy Producer - Service Bus Message Producer for Testing");
 
@@ -76,8 +77,7 @@ async Task SendTaskMessage(string taskId, int duration, int priority, bool shoul
 {
     try
     {
-        var client = new ServiceBusClient(serviceBusConnectionString);
-        var sender = client.CreateSender(queueName);
+        var sender = serviceBusClient.CreateSender(queueName);
 
         var payload = new
         {
@@ -105,7 +105,6 @@ async Task SendTaskMessage(string taskId, int duration, int priority, bool shoul
         Console.WriteLine($"✅ Message sent successfully to {queueName}");
 
         await sender.DisposeAsync();
-        await client.DisposeAsync();
     }
     catch (Exception ex)
     {
@@ -118,8 +117,7 @@ async Task SendBatchMessages(int count, int delayMs, double failRate)
 {
     try
     {
-        var client = new ServiceBusClient(serviceBusConnectionString);
-        var sender = client.CreateSender(queueName);
+        var sender = serviceBusClient.CreateSender(queueName);
 
         Console.WriteLine($"Sending {count} messages to {queueName}...");
         Console.WriteLine($"Delay between messages: {delayMs}ms");
@@ -183,7 +181,6 @@ async Task SendBatchMessages(int count, int delayMs, double failRate)
         Console.WriteLine($"  Throughput: {count / sw.Elapsed.TotalSeconds:F2} msgs/sec");
 
         await sender.DisposeAsync();
-        await client.DisposeAsync();
     }
     catch (Exception ex)
     {
@@ -196,8 +193,7 @@ async Task StressTest(int durationSeconds, int targetThroughput)
 {
     try
     {
-        var client = new ServiceBusClient(serviceBusConnectionString);
-        var sender = client.CreateSender(queueName);
+        var sender = serviceBusClient.CreateSender(queueName);
 
         Console.WriteLine($"Starting stress test");
         Console.WriteLine($"  Target throughput: {targetThroughput} msgs/sec");
@@ -261,7 +257,6 @@ async Task StressTest(int durationSeconds, int targetThroughput)
         Console.WriteLine($"  Actual throughput: {messageCount / sw.Elapsed.TotalSeconds:F2} msgs/sec");
 
         await sender.DisposeAsync();
-        await client.DisposeAsync();
     }
     catch (Exception ex)
     {
@@ -279,8 +274,7 @@ async Task HealthCheck()
         Console.WriteLine($"  Queue: {queueName}");
         Console.WriteLine("");
 
-        var client = new ServiceBusClient(serviceBusConnectionString);
-        var receiver = client.CreateReceiver(queueName, new ServiceBusReceiverOptions { ReceiveMode = ServiceBusReceiveMode.PeekLock });
+        var receiver = serviceBusClient.CreateReceiver(queueName, new ServiceBusReceiverOptions { ReceiveMode = ServiceBusReceiveMode.PeekLock });
 
         // Try to peek at messages without consuming them
         var messages = await receiver.PeekMessagesAsync(10);
@@ -289,7 +283,6 @@ async Task HealthCheck()
         Console.WriteLine($"  Messages in queue: {messages.Count} (peeked, not consumed)");
 
         await receiver.DisposeAsync();
-        await client.DisposeAsync();
     }
     catch (Exception ex)
     {
