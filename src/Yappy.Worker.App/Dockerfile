@@ -12,15 +12,11 @@ COPY src/Yappy.Producer/ ./src/Yappy.Producer/
 COPY src/Yappy.Dashboard/ ./src/Yappy.Dashboard/
 COPY tests/ ./tests/
 
-# Build
+# Restore dependencies
 RUN dotnet restore Yappy.Aca.Poc.sln
-RUN dotnet build Yappy.Aca.Poc.sln -c Release --no-restore
 
-# Publish Worker.App specifically
-RUN dotnet publish src/Yappy.Worker.App/Yappy.Worker.App.csproj -c Release -o /app --no-build
-
-# Publish
-RUN dotnet publish src/Yappy.Worker.App/Yappy.Worker.App.csproj -c Release -o /app --no-build
+# Publish Worker.App (this will build as needed)
+RUN dotnet publish src/Yappy.Worker.App/Yappy.Worker.App.csproj -c Release -o /app
 
 # Runtime stage
 FROM mcr.microsoft.com/dotnet/runtime:10.0
