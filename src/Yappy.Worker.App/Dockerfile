@@ -4,16 +4,23 @@ WORKDIR /src
 
 # Copy solution and projects
 COPY Yappy.Aca.Poc.sln ./
-COPY src/Yappy.Contracts/ ./Yappy.Contracts/
-COPY src/Yappy.Processing/ ./Yappy.Processing/
-COPY src/Yappy.Worker.App/ ./Yappy.Worker.App/
+COPY src/Yappy.Contracts/ ./src/Yappy.Contracts/
+COPY src/Yappy.Processing/ ./src/Yappy.Processing/
+COPY src/Yappy.Worker.App/ ./src/Yappy.Worker.App/
+COPY src/Yappy.Worker.Job/ ./src/Yappy.Worker.Job/
+COPY src/Yappy.Producer/ ./src/Yappy.Producer/
+COPY src/Yappy.Dashboard/ ./src/Yappy.Dashboard/
+COPY tests/ ./tests/
 
 # Build
 RUN dotnet restore Yappy.Aca.Poc.sln
 RUN dotnet build Yappy.Aca.Poc.sln -c Release --no-restore
 
+# Publish Worker.App specifically
+RUN dotnet publish src/Yappy.Worker.App/Yappy.Worker.App.csproj -c Release -o /app --no-build
+
 # Publish
-RUN dotnet publish -c Release -o /app --no-build
+RUN dotnet publish src/Yappy.Worker.App/Yappy.Worker.App.csproj -c Release -o /app --no-build
 
 # Runtime stage
 FROM mcr.microsoft.com/dotnet/runtime:10.0
