@@ -50,11 +50,25 @@ jobs:
 
       - name: Deploy to Azure Container Apps
         run: |
-          # Check if container app exists
+          # Check if container app exists and its provisioning state
           APP_EXISTS=$(az containerapp show -n ${{ env.CONTAINER_APP_NAME }} -g ${{ env.RESOURCE_GROUP }} --query id -o tsv 2>/dev/null || echo "")
           
           if [ -z "$APP_EXISTS" ]; then
             echo "Creating new container app..."
+          else
+            # Check provisioning state
+            PROV_STATE=$(az containerapp show -n ${{ env.CONTAINER_APP_NAME }} -g ${{ env.RESOURCE_GROUP }} --query properties.provisioningState -o tsv 2>/dev/null || echo "")
+            echo "Current provisioning state: $PROV_STATE"
+            
+            if [ "$PROV_STATE" = "Failed" ]; then
+              echo "Container app is in Failed state. Deleting and recreating..."
+              az containerapp delete -n ${{ env.CONTAINER_APP_NAME }} -g ${{ env.RESOURCE_GROUP }} --yes
+              APP_EXISTS=""
+            fi
+          fi
+          
+          if [ -z "$APP_EXISTS" ]; then
+            echo "Creating container app..."
             az containerapp create \
               --resource-group ${{ env.RESOURCE_GROUP }} \
               --name ${{ env.CONTAINER_APP_NAME }} \
