@@ -75,13 +75,18 @@ jobs:
                 MaxLockRenewalHours=24
           else
             echo "Updating existing container app..."
+            # Set registry credentials first
+            az containerapp registry set \
+              --name ${{ env.CONTAINER_APP_NAME }} \
+              --resource-group ${{ env.RESOURCE_GROUP }} \
+              --server ${{ env.REGISTRY_URL }} \
+              --username ${{ secrets.REGISTRY_USERNAME }} \
+              --password ${{ secrets.REGISTRY_PASSWORD }}
+            # Then update the image
             az containerapp update \
               --name ${{ env.CONTAINER_APP_NAME }} \
               --resource-group ${{ env.RESOURCE_GROUP }} \
-              --image ${{ env.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:latest \
-              --registry-server ${{ env.REGISTRY_URL }} \
-              --registry-username ${{ secrets.REGISTRY_USERNAME }} \
-              --registry-password ${{ secrets.REGISTRY_PASSWORD }}
+              --image ${{ env.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:latest
           fi
 
       - name: Verify deployment
