@@ -1,0 +1,331 @@
+@page "/tasks"
+@using Yappy.Dashboard.Services
+@inject TaskDataService DataService
+@implements IAsyncDisposable
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>📊 Task Dashboard</h1>
+        <div>
+            <button class="btn btn-primary" @onclick="RefreshData">
+                🔄 Refresh
+            </button>
+            <span class="ms-3 text-muted">Last updated: @lastUpdateTime</span>
+        </div>
+    </div>
+
+    @if (stats != null)
+    {
+        <div class="row mb-4">
+            <div class="col-md-2">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h3 class="text-primary">@stats.Total</h3>
+                        <p class="card-text">Total Tasks</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h3 class="text-warning">@stats.Pending</h3>
+                        <p class="card-text">⏳ Queued</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h3 class="text-info">@stats.Processing</h3>
+                        <p class="card-text">⚙️ Processing</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h3 class="text-success">@stats.Completed</h3>
+                        <p class="card-text">✅ Completed</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h3 class="text-danger">@stats.Failed</h3>
+                        <p class="card-text">❌ Failed</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h3 class="text-success">@stats.SuccessRate.ToString("F1")%</h3>
+                        <p class="card-text">Success Rate</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Task List (Last 100)</h5>
+        </div>
+        <div class="card-body">
+            @if (isLoading)
+            {
+                <div class="spinner-border" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            }
+            else if (tasks == null || tasks.Count == 0)
+            {
+                <p class="text-muted">No tasks found.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Status</th>
+                                <th>Task ID</th>
+                                <th>Owner</th>
+                                <th>Attempts</th>
+                                <th>Started</th>
+                                <th>Completed</th>
+                                <th>Duration</th>
+                                <th>Error</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var task in tasks)
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="badge @task.StatusBadgeClass">
+                                            @task.StatusIcon @task.Status
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <code>@task.TaskId.ToString().Substring(0, 8)...</code>
+                                    </td>
+                                    <td>@(task.OwnerId ?? "—")</td>
+                                    <td>@task.Attempt</td>
+                                    <td>@(task.StartedUtc?.ToString("g") ?? "—")</td>
+                                    <td>@(task.CompletedUtc?.ToString("g") ?? "—")</td>
+                                    <td>
+                                        @if (task.Duration.HasValue)
+                                        {
+                                            <span>@($"{task.Duration.Value.TotalSeconds:F2}s")</span>
+                                        }
+                                        else
+                                        {
+                                            <span>—</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(task.Error))
+                                        {
+                                            <span title="@task.Error" class="text-danger">
+                                                ⚠️ Error
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span>—</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm btn-info" @onclick="() => ViewDetails(task.TaskId)">
+                                            📋 Details
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Task Details Modal -->
+    @if (selectedTask != null)
+    {
+        <div class="modal fade show" id="detailsModal" style="display:block; background-color: rgba(0,0,0,0.5);">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Task Details</h5>
+                        <button type="button" class="btn-close" @onclick="CloseDetails"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <strong>Task ID:</strong>
+                                <div><code>@selectedTask.TaskId</code></div>
+                            </div>
+                            <div class="col-md-6">
+                                <strong>Status:</strong>
+                                <div>
+                                    <span class="badge @selectedTask.StatusBadgeClass">
+                                        @selectedTask.StatusIcon @selectedTask.Status
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <strong>Owner:</strong>
+                                <div>@(selectedTask.OwnerId ?? "—")</div>
+                            </div>
+                            <div class="col-md-6">
+                                <strong>Attempts:</strong>
+                                <div>@selectedTask.Attempt</div>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <strong>Started:</strong>
+                                <div>@(selectedTask.StartedUtc?.ToString("g") ?? "—")</div>
+                            </div>
+                            <div class="col-md-6">
+                                <strong>Completed:</strong>
+                                <div>@(selectedTask.CompletedUtc?.ToString("g") ?? "—")</div>
+                            </div>
+                        </div>
+
+                        @if (selectedTask.Duration.HasValue)
+                        {
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <strong>Duration:</strong>
+                                    <div>@selectedTask.Duration.Value.TotalSeconds.ToString("F2")s</div>
+                                </div>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrEmpty(selectedTask.Error))
+                        {
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <strong>Error:</strong>
+                                    <div class="alert alert-danger">@selectedTask.Error</div>
+                                </div>
+                            </div>
+                        }
+
+                        @if (taskEvents != null && taskEvents.Count > 0)
+                        {
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <strong>Event Timeline:</strong>
+                                    <div class="timeline mt-3">
+                                        @foreach (var evt in taskEvents)
+                                        {
+                                            <div class="timeline-event mb-2">
+                                                <span class="badge bg-secondary">@evt.EventIcon @evt.EventType</span>
+                                                <small class="text-muted ms-2">@evt.TimestampUtc.ToString("g")</small>
+                                                @if (!string.IsNullOrEmpty(evt.ReplicaId))
+                                                {
+                                                    <small class="text-muted ms-2">| Replica: @evt.ReplicaId</small>
+                                                }
+                                                @if (evt.DeliveryCount.HasValue)
+                                                {
+                                                    <small class="text-muted ms-2">| Delivery: @evt.DeliveryCount</small>
+                                                }
+                                                @if (!string.IsNullOrEmpty(evt.Detail))
+                                                {
+                                                    <div><small class="text-muted">@evt.Detail</small></div>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @onclick="CloseDetails">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<style>
+    .timeline-event {
+        padding-left: 20px;
+        border-left: 2px solid #dee2e6;
+        padding-bottom: 10px;
+    }
+    
+    .timeline-event:last-child {
+        border-left: none;
+    }
+</style>
+
+@code {
+    private List<TaskRunDto>? tasks;
+    private DashboardStatsDto? stats;
+    private TaskRunDto? selectedTask;
+    private List<TaskEventDto>? taskEvents;
+    private bool isLoading = true;
+    private string lastUpdateTime = "";
+    private System.Timers.Timer? refreshTimer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshData();
+        
+        // Auto-refresh every 5 seconds
+        refreshTimer = new System.Timers.Timer(5000);
+        refreshTimer.Elapsed += async (s, e) => { await RefreshData(); };
+        refreshTimer.AutoReset = true;
+        refreshTimer.Start();
+    }
+
+    private async Task RefreshData()
+    {
+        try
+        {
+            isLoading = true;
+            tasks = await DataService.GetAllTasksAsync();
+            stats = await DataService.GetStatsAsync();
+            lastUpdateTime = DateTime.Now.ToString("HH:mm:ss");
+            isLoading = false;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch
+        {
+            isLoading = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task ViewDetails(Guid taskId)
+    {
+        selectedTask = await DataService.GetTaskByIdAsync(taskId);
+        if (selectedTask != null)
+        {
+            taskEvents = await DataService.GetTaskEventsAsync(taskId);
+        }
+    }
+
+    private void CloseDetails()
+    {
+        selectedTask = null;
+        taskEvents = null;
+    }
+
+    async ValueTask IAsyncDisposable.DisposeAsync()
+    {
+        refreshTimer?.Dispose();
+    }
+}

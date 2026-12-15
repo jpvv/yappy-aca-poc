@@ -1,0 +1,34 @@
+# Build results
+bin/
+obj/
+*.dll
+*.exe
+*.pdb
+
+# IDE
+.vs/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Environment
+.env
+.env.local
+*.user
+.idea/
+
+# Tests
+TestResults/
+
+# Logs
+*.log
+logs/
+
+# Temp files
+*.tmp
+*.temp
+~*
+
+# Docker
+.dockerignore

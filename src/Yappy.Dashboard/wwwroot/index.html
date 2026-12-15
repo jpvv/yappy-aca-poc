@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yappy ACA - Task Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #0d6efd;
+            --success-color: #198754;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --info-color: #0dcaf0;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .navbar {
+            background: rgba(0, 0, 0, 0.1) !important;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: white !important;
+        }
+
+        .container-main {
+            padding: 2rem 0;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 48px rgba(0, 0, 0, 0.15);
+        }
+
+        .stat-card {
+            text-align: center;
+            padding: 1.5rem;
+            border-left: 4px solid;
+        }
+
+        .stat-card.total {
+            border-left-color: #0d6efd;
+            background: linear-gradient(135deg, rgba(13, 110, 253, 0.1), transparent);
+        }
+
+        .stat-card.queued {
+            border-left-color: #ffc107;
+            background: linear-gradient(135deg, rgba(255, 193, 7, 0.1), transparent);
+        }
+
+        .stat-card.processing {
+            border-left-color: #0dcaf0;
+            background: linear-gradient(135deg, rgba(13, 202, 240, 0.1), transparent);
+        }
+
+        .stat-card.completed {
+            border-left-color: #198754;
+            background: linear-gradient(135deg, rgba(25, 135, 84, 0.1), transparent);
+        }
+
+        .stat-card.failed {
+            border-left-color: #dc3545;
+            background: linear-gradient(135deg, rgba(220, 53, 69, 0.1), transparent);
+        }
+
+        .stat-card h3 {
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+            font-size: 2rem;
+        }
+
+        .stat-card p {
+            margin-bottom: 0;
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-refresh {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .btn-refresh:hover {
+            background: rgba(255, 255, 255, 0.3);
+            color: white;
+            transform: rotate(180deg);
+        }
+
+        .last-update {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .table {
+            margin-bottom: 0;
+        }
+
+        .table thead {
+            background: rgba(0, 0, 0, 0.05);
+        }
+
+        .table tbody tr {
+            transition: background-color 0.2s ease;
+        }
+
+        .table tbody tr:hover {
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+
+        .badge {
+            padding: 0.5rem 0.75rem;
+            font-weight: 500;
+            font-size: 0.85rem;
+        }
+
+        .status-pending {
+            background-color: #ffc107;
+            color: #000;
+        }
+
+        .status-processing {
+            background-color: #0dcaf0;
+            color: #fff;
+        }
+
+        .status-completed {
+            background-color: #198754;
+            color: #fff;
+        }
+
+        .status-failed {
+            background-color: #dc3545;
+            color: #fff;
+        }
+
+        .status-unknown {
+            background-color: #6c757d;
+            color: #fff;
+        }
+
+        .table-responsive {
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: #6c757d;
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem;
+        }
+
+        .spinner-border {
+            color: #0d6efd;
+        }
+
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 2rem;
+        }
+
+        .timeline-event {
+            position: relative;
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.02);
+            border-radius: 8px;
+            border-left: 3px solid #0d6efd;
+        }
+
+        .timeline-event::before {
+            content: '';
+            position: absolute;
+            left: -12px;
+            top: 1.5rem;
+            width: 12px;
+            height: 12px;
+            background: white;
+            border: 2px solid #0d6efd;
+            border-radius: 50%;
+        }
+
+        .timeline-event .badge {
+            margin-bottom: 0.5rem;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: #495057;
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .detail-value {
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+            color: #212529;
+        }
+
+        code {
+            background: rgba(0, 0, 0, 0.05);
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+        }
+
+        .progress-bar {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+
+        .alert-info {
+            background: linear-gradient(135deg, rgba(13, 202, 240, 0.1), transparent);
+            border: 1px solid rgba(13, 202, 240, 0.3);
+            color: #0c5460;
+        }
+
+        .connection-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            color: white;
+            font-size: 0.9rem;
+        }
+
+        .connection-status.connected {
+            background: rgba(25, 135, 84, 0.2);
+            border: 1px solid rgba(25, 135, 84, 0.5);
+        }
+
+        .connection-status.disconnected {
+            background: rgba(220, 53, 69, 0.2);
+            border: 1px solid rgba(220, 53, 69, 0.5);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.connected {
+            background: #198754;
+        }
+
+        .status-dot.disconnected {
+            background: #dc3545;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .stat-card h3 {
+                font-size: 1.5rem;
+            }
+
+            .header-controls {
+                width: 100%;
+            }
+
+            .table {
+                font-size: 0.85rem;
+            }
+        }
+
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: rgba(255, 255, 255, 0.7);
+            margin-top: 2rem;
+        }
+
+        .footer small {
+            display: block;
+            margin-top: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-tasks"></i> Yappy ACA - Task Dashboard
+            </a>
+            <span class="navbar-text ms-auto me-3">
+                <div class="connection-status" id="connectionStatus">
+                    <span class="status-dot disconnected"></span>
+                    <span>Offline</span>
+                </div>
+            </span>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container-fluid container-main">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h1 style="color: white; font-weight: 700;">
+                        <i class="fas fa-chart-line"></i> Task Monitoring
+                    </h1>
+                    <div class="header-controls">
+                        <button class="btn btn-refresh" id="refreshBtn" title="Refresh data">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                        <div class="last-update" id="lastUpdate">Last updated: Never</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="row mb-4" id="statsRow">
+            <div class="col-md-2 mb-3">
+                <div class="card stat-card total">
+                    <h3 id="statTotal">0</h3>
+                    <p><i class="fas fa-list"></i> Total Tasks</p>
+                </div>
+            </div>
+            <div class="col-md-2 mb-3">
+                <div class="card stat-card queued">
+                    <h3 id="statPending">0</h3>
+                    <p><i class="fas fa-hourglass-start"></i> Queued</p>
+                </div>
+            </div>
+            <div class="col-md-2 mb-3">
+                <div class="card stat-card processing">
+                    <h3 id="statProcessing">0</h3>
+                    <p><i class="fas fa-cogs"></i> Processing</p>
+                </div>
+            </div>
+            <div class="col-md-2 mb-3">
+                <div class="card stat-card completed">
+                    <h3 id="statCompleted">0</h3>
+                    <p><i class="fas fa-check-circle"></i> Completed</p>
+                </div>
+            </div>
+            <div class="col-md-2 mb-3">
+                <div class="card stat-card failed">
+                    <h3 id="statFailed">0</h3>
+                    <p><i class="fas fa-exclamation-circle"></i> Failed</p>
+                </div>
+            </div>
+            <div class="col-md-2 mb-3">
+                <div class="card stat-card completed">
+                    <h3 id="statSuccessRate">0%</h3>
+                    <p><i class="fas fa-percentage"></i> Success Rate</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tasks Table -->
+        <div class="row">
+            <div class="col">
+                <div class="card">
+                    <div class="card-header border-bottom-0 py-3">
+                        <h5 class="mb-0"><i class="fas fa-table"></i> Task List (Last 100)</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div id="loadingSpinner" class="loading" style="display: none;">
+                            <div class="spinner-border" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                        <div id="emptyState" class="empty-state" style="display: none;">
+                            <i class="fas fa-inbox"></i>
+                            <p>No tasks found. Start sending messages to see them here.</p>
+                        </div>
+                        <div class="table-responsive" id="tableContainer" style="display: none;">
+                            <table class="table table-hover table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Status</th>
+                                        <th>Task ID</th>
+                                        <th>Owner</th>
+                                        <th>Attempts</th>
+                                        <th>Started</th>
+                                        <th>Completed</th>
+                                        <th>Duration</th>
+                                        <th>Error</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tasksTableBody">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <small><i class="fas fa-info-circle"></i> Yappy ACA POC - Azure Container Apps Task Processing</small>
+            <small>Auto-refreshes every 5 seconds | Last checked: <span id="footerTime">Never</span></small>
+        </div>
+    </div>
+
+    <!-- Task Details Modal -->
+    <div class="modal fade" id="detailsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-info-circle"></i> Task Details
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="detailsBody">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Configuration
+        const API_BASE = '/api';
+        const AUTO_REFRESH_INTERVAL = 5000; // 5 seconds
+        let detailsModal;
+        let tasks = [];
+        let stats = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            detailsModal = new bootstrap.Modal(document.getElementById('detailsModal'));
+            setupEventListeners();
+            loadData();
+            setInterval(loadData, AUTO_REFRESH_INTERVAL);
+        });
+
+        // Event Listeners
+        function setupEventListeners() {
+            document.getElementById('refreshBtn').addEventListener('click', loadData);
+        }
+
+        // Load Data
+        async function loadData() {
+            try {
+                showLoading(true);
+                
+                // Try to load from API
+                const [tasksResponse, statsResponse] = await Promise.all([
+                    fetchApi('/tasks', true),
+                    fetchApi('/stats', true)
+                ]);
+
+                if (tasksResponse.ok && statsResponse.ok) {
+                    tasks = await tasksResponse.json();
+                    stats = await statsResponse.json();
+                    updateConnectionStatus(true);
+                } else {
+                    throw new Error('API unavailable');
+                }
+
+                renderData();
+                updateLastUpdateTime();
+            } catch (error) {
+                console.error('Error loading data:', error);
+                updateConnectionStatus(false);
+                showEmptyState(true);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Fetch with error handling
+        async function fetchApi(endpoint, silent = false) {
+            try {
+                const response = await fetch(API_BASE + endpoint, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                return response;
+            } catch (error) {
+                if (!silent) console.error('Fetch error:', error);
+                return { ok: false };
+            }
+        }
+
+        // Render Data
+        function renderData() {
+            if (!tasks || tasks.length === 0) {
+                showEmptyState(true);
+                updateStats(null);
+                return;
+            }
+
+            showEmptyState(false);
+            updateStats(stats);
+            renderTable();
+        }
+
+        // Update Statistics
+        function updateStats(stats) {
+            if (!stats) {
+                document.getElementById('statTotal').textContent = '0';
+                document.getElementById('statPending').textContent = '0';
+                document.getElementById('statProcessing').textContent = '0';
+                document.getElementById('statCompleted').textContent = '0';
+                document.getElementById('statFailed').textContent = '0';
+                document.getElementById('statSuccessRate').textContent = '0%';
+                return;
+            }
+
+            document.getElementById('statTotal').textContent = stats.total || 0;
+            document.getElementById('statPending').textContent = stats.pending || 0;
+            document.getElementById('statProcessing').textContent = stats.processing || 0;
+            document.getElementById('statCompleted').textContent = stats.completed || 0;
+            document.getElementById('statFailed').textContent = stats.failed || 0;
+            document.getElementById('statSuccessRate').textContent = (stats.successRate || 0).toFixed(1) + '%';
+        }
+
+        // Render Table
+        function renderTable() {
+            const tbody = document.getElementById('tasksTableBody');
+            tbody.innerHTML = '';
+
+            tasks.forEach(task => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>
+                        <span class="badge ${getStatusBadgeClass(task.status)}">
+                            ${getStatusIcon(task.status)} ${task.status || 'Unknown'}
+                        </span>
+                    </td>
+                    <td><code>${truncateId(task.taskId)}</code></td>
+                    <td>${task.ownerId || '—'}</td>
+                    <td>${task.attempt || 0}</td>
+                    <td>${formatDate(task.startedUtc)}</td>
+                    <td>${formatDate(task.completedUtc)}</td>
+                    <td>${formatDuration(task.startedUtc, task.completedUtc)}</td>
+                    <td>${task.error ? '<span title="' + task.error + '">⚠️ Error</span>' : '—'}</td>
+                    <td>
+                        <button class="btn btn-sm btn-info" onclick="showTaskDetails('${task.taskId}')">
+                            <i class="fas fa-info-circle"></i> Details
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            document.getElementById('tableContainer').style.display = 'block';
+        }
+
+        // Show Task Details
+        function showTaskDetails(taskId) {
+            const task = tasks.find(t => t.taskId === taskId);
+            if (!task) return;
+
+            const detailsBody = document.getElementById('detailsBody');
+            detailsBody.innerHTML = `
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="detail-label">Task ID</div>
+                        <div class="detail-value"><code>${task.taskId}</code></div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="detail-label">Status</div>
+                        <div><span class="badge ${getStatusBadgeClass(task.status)}">${getStatusIcon(task.status)} ${task.status}</span></div>
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="detail-label">Owner ID</div>
+                        <div class="detail-value">${task.ownerId || '—'}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="detail-label">Attempts</div>
+                        <div class="detail-value">${task.attempt || 0}</div>
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="detail-label">Started</div>
+                        <div class="detail-value">${formatDate(task.startedUtc)}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="detail-label">Completed</div>
+                        <div class="detail-value">${formatDate(task.completedUtc)}</div>
+                    </div>
+                </div>
+
+                ${task.error ? `
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <div class="detail-label">Error Message</div>
+                            <div class="alert alert-danger"><code>${escapeHtml(task.error)}</code></div>
+                        </div>
+                    </div>
+                ` : ''}
+
+                <div class="row mb-3">
+                    <div class="col-12">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i> This is a demo dashboard.
+                            To see real task data, deploy the application and connect to your Azure backend.
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            detailsModal.show();
+        }
+
+        // Helper Functions
+        function getStatusIcon(status) {
+            const icons = {
+                'Pending': '⏳',
+                'Processing': '⚙️',
+                'Completed': '✅',
+                'Failed': '❌',
+                'Unknown': '❓'
+            };
+            return icons[status] || '❓';
+        }
+
+        function getStatusBadgeClass(status) {
+            const classes = {
+                'Pending': 'status-pending',
+                'Processing': 'status-processing',
+                'Completed': 'status-completed',
+                'Failed': 'status-failed'
+            };
+            return classes[status] || 'status-unknown';
+        }
+
+        function truncateId(id) {
+            return id ? id.substring(0, 8) + '...' : '—';
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return '—';
+            const date = new Date(dateString);
+            return date.toLocaleString();
+        }
+
+        function formatDuration(start, end) {
+            if (!start || !end) return '—';
+            const startDate = new Date(start);
+            const endDate = new Date(end);
+            const seconds = (endDate - startDate) / 1000;
+            return seconds.toFixed(2) + 's';
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showLoading(show) {
+            document.getElementById('loadingSpinner').style.display = show ? 'flex' : 'none';
+        }
+
+        function showEmptyState(show) {
+            document.getElementById('emptyState').style.display = show ? 'block' : 'none';
+            document.getElementById('tableContainer').style.display = show ? 'none' : 'block';
+        }
+
+        function updateLastUpdateTime() {
+            const now = new Date().toLocaleTimeString();
+            document.getElementById('lastUpdate').textContent = 'Last updated: ' + now;
+            document.getElementById('footerTime').textContent = now;
+        }
+
+        function updateConnectionStatus(connected) {
+            const status = document.getElementById('connectionStatus');
+            if (connected) {
+                status.className = 'connection-status connected';
+                status.innerHTML = '<span class="status-dot connected"></span><span>Connected</span>';
+            } else {
+                status.className = 'connection-status disconnected';
+                status.innerHTML = '<span class="status-dot disconnected"></span><span>Offline</span>';
+            }
+        }
+    </script>
+</body>
+</html>
