@@ -20,10 +20,20 @@ var host = Host.CreateDefaultBuilder(args)
         var serviceBusUri = new Uri($"sb://{serviceBusNamespace}.servicebus.windows.net/");
         services.AddSingleton(new ServiceBusClient(serviceBusNamespace + ".servicebus.windows.net", new DefaultAzureCredential()));
 
-        // SQL Database
-        var connectionString = config["SqlConnectionString"] ?? 
-            throw new InvalidOperationException("SqlConnectionString not configured");
-        services.AddSingleton(new TaskRepository(connectionString));
+        // SQL Database (optional for now - worker can process without storing results)
+        var connectionString = config["SqlConnectionString"];
+        if (!string.IsNullOrEmpty(connectionString))
+        {
+            services.AddSingleton(new TaskRepository(connectionString));
+            Console.WriteLine("SQL Database configured for storing task results");
+        }
+        else
+        {
+            Console.WriteLine("WARNING: SqlConnectionString not configured. Task results will not be persisted.");
+            Console.WriteLine("Add SqlConnectionString environment variable to enable result storage.");
+            // Provide a stub repository that doesn't store
+            services.AddSingleton<TaskRepository>(new TaskRepository(""));
+        }
 
         // Task Executor and Processor
         services.AddScoped<ITaskExecutor, SimulatedTaskExecutor>();

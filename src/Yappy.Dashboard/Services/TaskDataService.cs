@@ -7,14 +7,78 @@ namespace Yappy.Dashboard.Services;
 public class TaskDataService
 {
     private readonly string _connectionString;
+    private readonly bool _useMockData;
 
     public TaskDataService(string connectionString)
     {
         _connectionString = connectionString;
+        _useMockData = string.IsNullOrEmpty(connectionString) || connectionString.Contains("localhost");
+    }
+
+    private List<TaskRunDto> GetMockTasks()
+    {
+        return new List<TaskRunDto>
+        {
+            new TaskRunDto 
+            { 
+                TaskId = Guid.NewGuid(),
+                Status = "Completed",
+                OwnerId = "producer-1",
+                Attempt = 1,
+                StartedUtc = DateTime.UtcNow.AddMinutes(-5),
+                CompletedUtc = DateTime.UtcNow.AddMinutes(-4),
+                Error = null
+            },
+            new TaskRunDto 
+            { 
+                TaskId = Guid.NewGuid(),
+                Status = "Processing",
+                OwnerId = "producer-1",
+                Attempt = 1,
+                StartedUtc = DateTime.UtcNow.AddMinutes(-2),
+                CompletedUtc = null,
+                Error = null
+            },
+            new TaskRunDto 
+            { 
+                TaskId = Guid.NewGuid(),
+                Status = "Pending",
+                OwnerId = "producer-1",
+                Attempt = 1,
+                StartedUtc = null,
+                CompletedUtc = null,
+                Error = null
+            },
+            new TaskRunDto 
+            { 
+                TaskId = Guid.NewGuid(),
+                Status = "Completed",
+                OwnerId = "producer-1",
+                Attempt = 1,
+                StartedUtc = DateTime.UtcNow.AddMinutes(-10),
+                CompletedUtc = DateTime.UtcNow.AddMinutes(-8),
+                Error = null
+            },
+            new TaskRunDto 
+            { 
+                TaskId = Guid.NewGuid(),
+                Status = "Failed",
+                OwnerId = "producer-1",
+                Attempt = 2,
+                StartedUtc = DateTime.UtcNow.AddMinutes(-15),
+                CompletedUtc = DateTime.UtcNow.AddMinutes(-14),
+                Error = "Task execution timeout"
+            }
+        };
     }
 
     public async Task<List<TaskRunDto>> GetAllTasksAsync()
     {
+        if (_useMockData)
+        {
+            return await Task.FromResult(GetMockTasks());
+        }
+
         var tasks = new List<TaskRunDto>();
 
         using var connection = new SqlConnection(_connectionString);
@@ -45,6 +109,11 @@ public class TaskDataService
 
     public async Task<TaskRunDto?> GetTaskByIdAsync(Guid taskId)
     {
+        if (_useMockData)
+        {
+            return await Task.FromResult(GetMockTasks().FirstOrDefault(t => t.TaskId == taskId));
+        }
+
         using var connection = new SqlConnection(_connectionString);
         await connection.OpenAsync();
 
@@ -74,6 +143,30 @@ public class TaskDataService
 
     public async Task<List<TaskEventDto>> GetTaskEventsAsync(Guid taskId)
     {
+        if (_useMockData)
+        {
+            var mockEvents = new List<TaskEventDto>
+            {
+                new TaskEventDto 
+                { 
+                    EventType = "Received",
+                    ReplicaId = "worker-1",
+                    DeliveryCount = 1,
+                    Detail = "Message received from queue",
+                    TimestampUtc = DateTime.UtcNow.AddMinutes(-2)
+                },
+                new TaskEventDto 
+                { 
+                    EventType = "Processing",
+                    ReplicaId = "worker-1",
+                    DeliveryCount = 1,
+                    Detail = "Task processing started",
+                    TimestampUtc = DateTime.UtcNow.AddMinutes(-1)
+                }
+            };
+            return await Task.FromResult(mockEvents);
+        }
+
         var events = new List<TaskEventDto>();
 
         using var connection = new SqlConnection(_connectionString);
@@ -106,6 +199,19 @@ public class TaskDataService
 
     public async Task<DashboardStatsDto> GetStatsAsync()
     {
+        if (_useMockData)
+        {
+            var tasks = GetMockTasks();
+            return await Task.FromResult(new DashboardStatsDto
+            {
+                Total = tasks.Count,
+                Pending = tasks.Count(t => t.Status == "Pending"),
+                Processing = tasks.Count(t => t.Status == "Processing"),
+                Completed = tasks.Count(t => t.Status == "Completed"),
+                Failed = tasks.Count(t => t.Status == "Failed")
+            });
+        }
+
         using var connection = new SqlConnection(_connectionString);
         await connection.OpenAsync();
 
