@@ -78,7 +78,10 @@ jobs:
             az containerapp update \
               --name ${{ env.CONTAINER_APP_NAME }} \
               --resource-group ${{ env.RESOURCE_GROUP }} \
-              --image ${{ env.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:latest
+              --image ${{ env.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:latest \
+              --registry-server ${{ env.REGISTRY_URL }} \
+              --registry-username ${{ secrets.REGISTRY_USERNAME }} \
+              --registry-password ${{ secrets.REGISTRY_PASSWORD }}
           fi
 
       - name: Verify deployment
