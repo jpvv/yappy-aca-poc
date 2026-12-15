@@ -65,6 +65,9 @@ jobs:
               --memory 1Gi \
               --min-replicas 1 \
               --max-replicas 5 \
+              --registry-server ${{ env.REGISTRY_URL }} \
+              --registry-username ${{ secrets.REGISTRY_USERNAME }} \
+              --registry-password ${{ secrets.REGISTRY_PASSWORD }} \
               --env-vars \
                 ServiceBusNamespace=sb-yappypoc \
                 QueueName=yappy-tasks \
