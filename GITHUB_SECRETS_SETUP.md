@@ -19,21 +19,14 @@
 
 **Name**: `AZURE_CREDENTIALS`
 
-**Value** (entire JSON):
-```json
-{
-  "clientId": "9fcbb40e-1006-4b81-bbe8-805d786c465b",
-  "clientSecret": "a8p8Q~gbf4wA4OLYpyExyGcEiWO5~thYqp4TNbDW",
-  "subscriptionId": "66480447-8cad-4f00-a3aa-40b00527fd13",
-  "tenantId": "07317a16-ab48-4fc6-a7e7-1c17173e8d19",
-  "activeDirectoryEndpointUrl": "https://login.microsoftonline.com",
-  "resourceManagerEndpointUrl": "https://management.azure.com/",
-  "activeDirectoryGraphResourceId": "https://graph.windows.net/",
-  "sqlManagementEndpointUrl": "https://management.core.windows.net:8443/",
-  "galleryEndpointUrl": "https://gallery.azure.com/",
-  "managementEndpointUrl": "https://management.core.windows.net/"
-}
+**Value**: The JSON output from the following command:
+```bash
+az ad sp create-for-rbac --name 'yappy-github' --role contributor \
+  --scopes /subscriptions/66480447-8cad-4f00-a3aa-40b00527fd13/resourceGroups/rg-yappypoc \
+  --sdk-auth
 ```
+
+(See separate secure message for actual credentials)
 
 ---
 
@@ -41,10 +34,12 @@
 
 **Name**: `REGISTRY_USERNAME`
 
-**Value**:
+**Value**: The output from:
+```bash
+az acr show -n acryappypoc --query name -o tsv
 ```
-acryappypoc
-```
+
+Should be: `acryappypoc`
 
 ---
 
@@ -52,10 +47,12 @@ acryappypoc
 
 **Name**: `REGISTRY_PASSWORD`
 
-**Value**:
+**Value**: The output from:
+```bash
+az acr credential show -n acryappypoc --query "passwords[0].value" -o tsv
 ```
-9qBDdV41cs5m7cjtDvPQdItykbS1qIeIbPgpWZ9YkpZ7grPxs61CJQQJ99CLACYeBjFEqg7NAAACAZCRyTgL
-```
+
+(See separate secure message for actual credentials)
 
 ---
 
