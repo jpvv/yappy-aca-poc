@@ -32,3 +32,5 @@ logs/
 
 # Docker
 .dockerignore
+
+GITHUB_SECRETS_SETUP.md
